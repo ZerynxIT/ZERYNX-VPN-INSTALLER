@@ -13,7 +13,8 @@ assert.ok(html.includes("function redactSecret("), "Diagnostics must redact the 
 assert.ok(html.includes('activeToken="";$("token").value="";setBusy(false)'), "Token reference and input must be cleared after every operation");
 assert.ok(html.includes('addEventListener("pagehide",()=>{activeToken="";'), "Token must be cleared when the page is left");
 assert.ok(html.includes('Authorization:"Bearer "+activeToken'), "Cloudflare requests must use the in-memory token");
-assert.ok(!/localStorage\\.setItem\\([^,]*(?:TOKEN|token)/i.test(html), "Token must never be written to LocalStorage");
+const storageKeys = html.split("localStorage.setItem(").slice(1).map(part => part.slice(0, part.indexOf(",")).trim());
+assert.ok(storageKeys.every(key => key === "META_KEY"), "Only non-secret installation metadata may be written to LocalStorage");
 
 const preflight = html.indexOf("const source=await getRepoSnapshot()");
 const createDatabase = html.indexOf('cf("/accounts/"+account.id+"/d1/database"');
