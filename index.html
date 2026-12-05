@@ -113,7 +113,8 @@ function setLanguage(next){lang=next;document.documentElement.lang=next;document
 $("langToggle").addEventListener("click",()=>setLanguage(lang==="fa"?"en":"fa"));
 
 function localizeRuntimeText(value){if(lang!=="fa")return value;const exact={"Reading latest ZERYNX-VPN commit and repository tree...":"در حال بررسی آخرین نسخه و ساختار مخزن ZERYNX-VPN...","No SQL migrations found. Existing D1 schema and data remain unchanged.":"فایل مهاجرت SQL پیدا نشد؛ ساختار و اطلاعات فعلی دیتابیس D1 بدون تغییر باقی می‌مانند.","Checking Cloudflare Workers Builds configuration...":"در حال بررسی تنظیمات ساخت خودکار Cloudflare Workers...","Worker tag unavailable; optional Build settings sync was skipped.":"شناسه نسخه Worker در دسترس نیست؛ همگام‌سازی اختیاری تنظیمات ساخت رد شد.","This Worker is not connected to the ZERYNX-VPN GitHub repository. Build settings were left unchanged.":"این Worker به مخزن GitHub پروژه ZERYNX-VPN متصل نیست؛ تنظیمات ساخت تغییری نکرد.","Ready. Paste your Cloudflare API Token and start installation.":"آماده. توکن API کلادفلر را وارد کنید و نصب را آغاز کنید."};if(exact[value])return exact[value];const prefixes=[["Fetched ","دریافت شد: "],["Applying D1 migration ","در حال اجرای مهاجرت دیتابیس D1: "],["Migration applied: ","مهاجرت دیتابیس اجرا شد: "],["Cloudflare Build settings updated: ","تنظیمات ساخت Cloudflare به‌روزرسانی شد: "],["Optional Workers Builds sync skipped: ","همگام‌سازی اختیاری تنظیمات ساخت انجام نشد: "],["Latest source commit: ","شناسه نسخه دریافت‌شده: "],["Modules: ","تعداد ماژول‌ها: "],["ZERYNX Relay: ","مسیر ارتباطی ZERYNX: "]];for(const [a,b] of prefixes)if(value.startsWith(a))return b+value.slice(a.length);return value;}
-function redactSecret(value){let text=String(value??"");if(activeToken)text=text.split(activeToken).join("[REDACTED]");return text.replace(/Bearer\s+[A-Za-z0-9._-]+/gi,"Bearer [REDACTED]")}\nfunction log(text,kind="info"){text=redactSecret(localizeRuntimeText(String(text)));const el=$("log");const line=document.createElement("div");line.className="log-line "+kind;line.textContent=(kind==="ok"?"✓ ":kind==="bad"?"✕ ":"› ")+text;el.appendChild(line);el.scrollTop=el.scrollHeight}
+function redactSecret(value){let text=String(value??"");if(activeToken)text=text.split(activeToken).join("[REDACTED]");return text.replace(/Bearer\s+[A-Za-z0-9._-]+/gi,"Bearer [REDACTED]")}
+function log(text,kind="info"){text=redactSecret(localizeRuntimeText(String(text)));const el=$("log");const line=document.createElement("div");line.className="log-line "+kind;line.textContent=(kind==="ok"?"✓ ":kind==="bad"?"✕ ":"› ")+text;el.appendChild(line);el.scrollTop=el.scrollHeight}
 function setBusy(v){$("install").disabled=v;$("update").disabled=v}
 function safeName(s){return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s)}
 function timedFetch(url,options={},timeout=60000){
@@ -433,7 +434,8 @@ $("copyDiag").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(report);log("گزارش عیب‌یابی کپی شد.","ok")}
  catch(e){log("کپی خودکار ممکن نشد؛ متن گزارش را از بخش گزارش عملیات انتخاب و کپی کن.","bad")}
 });
-window.addEventListener("pagehide",()=>{activeToken="";const field=document.getElementById("token");if(field)field.value="";});\nsetLanguage("fa");
+window.addEventListener("pagehide",()=>{activeToken="";const field=document.getElementById("token");if(field)field.value="";});
+setLanguage("fa");
 })(); 
 </script>
 </body>
