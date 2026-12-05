@@ -1,6 +1,6 @@
 # ZERYNX-VPN-INSTALLER
 
-نصاب مستقل برای استقرار آخرین نسخه‌ی مخزن عمومی [ZERYNX-VPN](https://github.com/ZerynxIT/ZERYNX-VPN) روی حساب Cloudflare هر کاربر. این نصاب GitHub را به Cloudflare متصل نمی‌کند و هیچ فایلی در مخزن اصلی تغییر نمی‌دهد.
+نصاب مستقل برای استقرار ZERYNX-VPN روی حساب Cloudflare کاربر. مخزن اصلی `ZERYNX-VPN` در حال حاضر خصوصی است؛ دریافت عمومی سورس از GitHub ممکن نیست و نصاب جدید پیش از ساخت منابع Cloudflare این وضعیت را تشخیص می‌دهد و متوقف می‌شود. برای فعال شدن نصب، باید بسته‌ی انتشار کنترل‌شده یا روش مجاز دریافت سورس خصوصی فراهم شود. این نصاب GitHub را به Cloudflare متصل نمی‌کند و هیچ فایلی در مخزن اصلی تغییر نمی‌دهد.
 
 ## راهنمای سریع نصب
 
@@ -15,7 +15,7 @@
 
 ### نکته‌ی ارتباط و عیب‌یابی
 
-این نسخه درخواست‌های Cloudflare را از مرورگر به Worker واسط ZERYNX با آدرس ثابت داخل کد نصاب می‌فرستد؛ Relay درخواست را به API رسمی Cloudflare منتقل می‌کند. بنابراین توکن به‌صورت هدر Authorization از مرورگر به Relay ارسال می‌شود و نباید در لاگ، دیتابیس یا Storage ذخیره شود. قبل از واردکردن توکن، کد Relay مستقرشده را بررسی کن و فقط در صورتی ادامه بده که به آن اعتماد داری. چون درخواست‌ها هدر Authorization و در بعضی مراحل Content-Type دارند، مرورگر برای برخی درخواست‌ها CORS preflight می‌فرستد. اگر خطای شبکه یا CORS دیدی، نصب موفق نشده است؛ متن کامل گزارش را نگه دار.
+درخواست‌های Cloudflare از مرورگر به Relay با آدرس ثابت داخل کد نصاب ارسال می‌شوند و توکن در هدر Authorization به Relay می‌رسد. خود صفحه‌ی نصاب توکن را در GitHub، LocalStorage یا گزارش عیب‌یابی ذخیره نمی‌کند و پس از عملیات آن را از ورودی و متغیر حافظه پاک می‌کند؛ بااین‌حال، رفتار سمت Relay را نمی‌توان صرفاً از این مخزن اثبات کرد. تا زمانی که کد Worker واسط و تنظیمات logging آن ممیزی نشده‌اند، ادعای «هیچ‌جا ذخیره نمی‌شود» درباره‌ی کل مسیر قابل تأیید نیست. چون درخواست‌ها هدر Authorization و در بعضی مراحل Content-Type دارند، مرورگر برای برخی درخواست‌ها CORS preflight می‌فرستد. اگر خطای شبکه یا CORS دیدی، نصب موفق نشده است؛ متن کامل گزارش را نگه دار.
 
 ## دسترسی‌های API Token
 
@@ -126,7 +126,8 @@ ON zx_users(enabled);
 
 ## لینک‌ها
 
-- Installer: https://github.com/ZerynxIT/ZERYNX-VPN-INSTALLER
+- Installer repository: https://github.com/ZerynxIT/ZERYNX-VPN-INSTALLER
+- Installer page is not declared production-ready until source distribution and Relay audit gates are passed.
 - Main source: https://github.com/ZerynxIT/ZERYNX-VPN
 
 ZERYNX VPN — Copyright (c) 2026 ZERYNX (ZerynxIT). All rights reserved.

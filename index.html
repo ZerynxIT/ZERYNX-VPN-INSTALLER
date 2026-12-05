@@ -113,14 +113,15 @@ function setLanguage(next){lang=next;document.documentElement.lang=next;document
 $("langToggle").addEventListener("click",()=>setLanguage(lang==="fa"?"en":"fa"));
 
 function localizeRuntimeText(value){if(lang!=="fa")return value;const exact={"Reading latest ZERYNX-VPN commit and repository tree...":"در حال بررسی آخرین نسخه و ساختار مخزن ZERYNX-VPN...","No SQL migrations found. Existing D1 schema and data remain unchanged.":"فایل مهاجرت SQL پیدا نشد؛ ساختار و اطلاعات فعلی دیتابیس D1 بدون تغییر باقی می‌مانند.","Checking Cloudflare Workers Builds configuration...":"در حال بررسی تنظیمات ساخت خودکار Cloudflare Workers...","Worker tag unavailable; optional Build settings sync was skipped.":"شناسه نسخه Worker در دسترس نیست؛ همگام‌سازی اختیاری تنظیمات ساخت رد شد.","This Worker is not connected to the ZERYNX-VPN GitHub repository. Build settings were left unchanged.":"این Worker به مخزن GitHub پروژه ZERYNX-VPN متصل نیست؛ تنظیمات ساخت تغییری نکرد.","Ready. Paste your Cloudflare API Token and start installation.":"آماده. توکن API کلادفلر را وارد کنید و نصب را آغاز کنید."};if(exact[value])return exact[value];const prefixes=[["Fetched ","دریافت شد: "],["Applying D1 migration ","در حال اجرای مهاجرت دیتابیس D1: "],["Migration applied: ","مهاجرت دیتابیس اجرا شد: "],["Cloudflare Build settings updated: ","تنظیمات ساخت Cloudflare به‌روزرسانی شد: "],["Optional Workers Builds sync skipped: ","همگام‌سازی اختیاری تنظیمات ساخت انجام نشد: "],["Latest source commit: ","شناسه نسخه دریافت‌شده: "],["Modules: ","تعداد ماژول‌ها: "],["ZERYNX Relay: ","مسیر ارتباطی ZERYNX: "]];for(const [a,b] of prefixes)if(value.startsWith(a))return b+value.slice(a.length);return value;}
-function log(text,kind="info"){text=localizeRuntimeText(String(text));const el=$("log");const line=document.createElement("div");line.className="log-line "+kind;line.textContent=(kind==="ok"?"✓ ":kind==="bad"?"✕ ":"› ")+text;el.appendChild(line);el.scrollTop=el.scrollHeight}
+function redactSecret(value){let text=String(value??"");if(activeToken)text=text.split(activeToken).join("[REDACTED]");return text.replace(/Bearer\s+[A-Za-z0-9._-]+/gi,"Bearer [REDACTED]")}
+function log(text,kind="info"){text=redactSecret(localizeRuntimeText(String(text)));const el=$("log");const line=document.createElement("div");line.className="log-line "+kind;line.textContent=(kind==="ok"?"✓ ":kind==="bad"?"✕ ":"› ")+text;el.appendChild(line);el.scrollTop=el.scrollHeight}
 function setBusy(v){$("install").disabled=v;$("update").disabled=v}
 function safeName(s){return /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(s)}
 function timedFetch(url,options={},timeout=60000){
  return new Promise((resolve,reject)=>{const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),timeout);fetch(url,{...options,signal:controller.signal}).then(resolve,reject).finally(()=>clearTimeout(timer)).catch(err=>{clearTimeout(timer);reject(err)})});
 }
 function makeDiagnosticReport(error){
- const report={time:new Date().toISOString(),stage:currentStage,error:{name:error&&error.name||"Error",message:error&&error.message||String(error)},requests:diagnosticEvents.slice(-40)};
+ const report={time:new Date().toISOString(),stage:currentStage,error:{name:error&&error.name||"Error",message:redactSecret(error&&error.message||String(error))},requests:diagnosticEvents.slice(-40)};
  lastDiagnosticReport=JSON.stringify(report,null,2);
  return lastDiagnosticReport;
 }
@@ -143,7 +144,7 @@ async function request(url,options={},timeout=60000,retries=0){
    diagnosticEvents.push(event);
    if(diagnosticEvents.length>80)diagnosticEvents.shift();
    return response;
-  }catch(e){last=e;event.lastErrorName=e&&e.name||"Error";event.lastErrorMessage=e&&e.message||String(e);if(attempt<retries)await new Promise(r=>setTimeout(r,900*(attempt+1)))}
+  }catch(e){last=e;event.lastErrorName=e&&e.name||"Error";event.lastErrorMessage=redactSecret(e&&e.message||String(e));if(attempt<retries)await new Promise(r=>setTimeout(r,900*(attempt+1)))}
  }
  event.durationMs=Date.now()-started;
  event.failure=last&&last.name==="AbortError"?"TIMEOUT":"FETCH_REJECTED";
@@ -200,6 +201,11 @@ function parseRepoToml(t){
  return {main,date,assetsDir,assetsBinding,runWorkerFirst,d1Binding};
 }
 async function getRepoSnapshot(){
+ log("Preflighting access to the official ZERYNX-VPN source repository...");
+ let repoMeta;
+ try{repoMeta=await (await getJson("https://api.github.com/repos/ZerynxIT/ZERYNX-VPN",{Accept:"application/vnd.github+json"})).json()}
+ catch(e){throw new Error("The official ZERYNX-VPN repository is private or not anonymously accessible. Installer stopped before creating Cloudflare resources. A controlled release bundle or authorized private-source delivery is required.")}
+ if(repoMeta.private)throw new Error("The official ZERYNX-VPN repository is private. Installer stopped before creating Cloudflare resources. A controlled release bundle or authorized private-source delivery is required.");
  log("Reading latest ZERYNX-VPN commit and repository tree...");
  const commitJson=await (await getJson("https://api.github.com/repos/ZerynxIT/ZERYNX-VPN/commits/main",{Accept:"application/vnd.github+json"})).json();
  const commit=commitJson.sha,treeSha=commitJson.commit&&commitJson.commit.tree&&commitJson.commit.tree.sha;
@@ -230,7 +236,6 @@ async function getRepoSnapshot(){
   log("Fetched "+item.path,"ok");
  }
  const pick=arr=>files.filter(f=>arr.some(x=>x.path===f.path));
- const repoMeta=await (await getJson("https://api.github.com/repos/ZerynxIT/ZERYNX-VPN",{Accept:"application/vnd.github+json"})).json();
  let deployCommand="npx wrangler deploy";
  const packagePath=(configDir?configDir+"/":"")+"package.json";
  if(entries.some(x=>x.path===packagePath)){
@@ -319,6 +324,10 @@ async function deploy(token,updating){
   if(accounts.length>1){const choice=prompt(tr("pickAccount")+"\n"+accounts.map(x=>x.name+" — "+x.id).join("\n"));if(!choice)throw new Error(tr("cancelAccount"));account=accounts.find(x=>x.id===choice.trim());if(!account)throw new Error(tr("accountInvalid"))}
  }
  log(tr("accountChosen")+account.name,"ok");
+ currentStage="بررسی دسترسی به بسته رسمی پیش از ساخت منابع Cloudflare";
+ const source=await getRepoSnapshot();
+ log("Latest source commit: "+source.commit.slice(0,12),"ok");
+ log("Modules: "+source.modules.length+" | Assets: "+source.assets.length+" | SQL migrations: "+source.migrations.length,"ok");
  if(!updating){
   log(tr("workerCheck"));
   const existing=await request(apiUrl("/accounts/"+account.id+"/workers/scripts/"+name),{headers:{Authorization:"Bearer "+activeToken}},45000,0);
@@ -338,10 +347,6 @@ async function deploy(token,updating){
   localStorage.setItem(META_KEY,JSON.stringify({accountId:account.id,workerName:name,databaseId:dbId,databaseName:dbName}));
   log(tr("dbReady")+dbId,"ok");
  }
- currentStage="دریافت و بررسی سورس GitHub";
- const source=await getRepoSnapshot();
- log("Latest source commit: "+source.commit.slice(0,12),"ok");
- log("Modules: "+source.modules.length+" | Assets: "+source.assets.length+" | SQL migrations: "+source.migrations.length,"ok");
  currentStage="اعمال تغییرات دیتابیس D1";
  await applyD1Migrations(account.id,dbId,source.migrations);
  const manifest={},assetMap={};
@@ -429,6 +434,7 @@ $("copyDiag").addEventListener("click",async()=>{
  try{await navigator.clipboard.writeText(report);log("گزارش عیب‌یابی کپی شد.","ok")}
  catch(e){log("کپی خودکار ممکن نشد؛ متن گزارش را از بخش گزارش عملیات انتخاب و کپی کن.","bad")}
 });
+window.addEventListener("pagehide",()=>{activeToken="";const field=document.getElementById("token");if(field)field.value="";});
 setLanguage("fa");
 })(); 
 </script>
